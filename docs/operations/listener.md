@@ -1,5 +1,7 @@
 # Listener
 
+The listener uses the signed-in user’s identity and approvals. Login changes close existing sockets and restart the listener for the new user; a pending approval cannot cross that change. See [user profiles and migration](./config-files.md#login-logout-and-migration).
+
 The local listener is an HTTP + WebSocket server that the standalone CLI binds
 on `127.0.0.1:53219`. It exposes three things to localhost: a health endpoint,
 a per-hook webhook fire endpoint, and a WebSocket upgrade that lets the web
@@ -61,22 +63,22 @@ frames below.
 Every frame is JSON with a discriminator field `t`. Listed in handshake-then-
 runtime order.
 
-| `t`                         | Direction    | Payload                                                                            | Purpose                                                                                                                                                                                                                  |
-| --------------------------- | ------------ | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `hello`                     | client → CLI | `{ clientId, label?, webCrossTradeActive? }`                                       | First frame after socket open. Identifies the web client. `webCrossTradeActive` defaults `false` and signals that this tab is the cross-trade leader with enabled configs — drives the CLI dual-engine warning.          |
-| `client:state`              | client → CLI | `{ webCrossTradeActive }`                                                          | Post-hello update to the per-session feature flags carried in `hello`. Fired when the web tab's leader/lock state changes mid-session.                                                                                   |
-| `welcome`                   | CLI → client | `{ listenerId, user: { email } }`                                                  | Acceptance. `listenerId` is the CLI's persistent UUID — the web app pins it to detect "different CLI" on the next connect. Email is display-only.                                                                        |
-| `rejected`                  | CLI → client | (empty body)                                                                       | Trust denied. Always followed by close code `4001`.                                                                                                                                                                      |
-| `cmd:exec`                  | client → CLI | `{ id, command, account?, symbol? }`                                               | Execute `command` as if typed at the REPL prompt. Optional `account` / `symbol` scope the run.                                                                                                                           |
-| `cmd:output`                | CLI → client | `{ id, kind, text }` — `kind ∈ print \| success \| warn \| error \| info`          | Streamed output. Same `PrintKind` values as the REPL renders (see [Output](../reference/output.md#output-kinds)). Webhook fires also stream on the `hook-output` topic.                                                  |
-| `cmd:done`                  | CLI → client | `{ id, success, error? }`                                                          | Run finished. Stray late `cmd:output` frames from `;` / `&` chains may still arrive after this — match by `id`.                                                                                                          |
-| `mutate:account`            | client → CLI | `{ id, op: 'upsert' \| 'delete', account?, name?, updatedAt? }`                    | LWW merge of an account from the web side into the CLI's `accounts` list.                                                                                                                                                |
-| `mutate:ack`                | CLI → client | `{ id, data? }`                                                                    | Mutation succeeded.                                                                                                                                                                                                      |
-| `mutate:err`                | CLI → client | `{ id, error }`                                                                    | Mutation failed.                                                                                                                                                                                                         |
-| `state:accounts`            | CLI → topic  | `{ accounts: [...] }`                                                              | Full snapshot. Pushed on subscribe + after each write (debounced).                                                                                                                                                       |
-| `state:tasks`               | CLI → topic  | `{ tasks: [...] }`                                                                 | Snapshot of `tasks.json`.                                                                                                                                                                                                |
-| `state:cross-trade`         | CLI → topic  | `{ running, pid?, startedAt?, configCount, configs: [...] }`                       | Engine running-state snapshot fed by `~/.disrupt/cross-trade-running.json` (daemon heartbeat) + the `cross-trade.json` registry. Stale heartbeats (>15s) report `running:false`. See [Cross-trade](./cross-trade.md). |
-| `mutate:cross-trade-config` | client → CLI | `{ id, op: 'upsert' \| 'delete', config?, configId?, updatedAt? }`                 | LWW merge of a `StoredCrossTradeConfig` row from the web side. Same shape as `mutate:account` — incoming wins on strict `updatedAt` >.                                                                                   |
+| `t`                         | Direction    | Payload                                                                   | Purpose                                                                                                                                                                                                                  |
+| --------------------------- | ------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `hello`                     | client → CLI | `{ clientId, label?, webCrossTradeActive? }`                              | First frame after socket open. Identifies the web client. `webCrossTradeActive` defaults `false` and signals that this tab is the cross-trade leader with enabled configs — drives the CLI dual-engine warning.          |
+| `client:state`              | client → CLI | `{ webCrossTradeActive }`                                                 | Post-hello update to the per-session feature flags carried in `hello`. Fired when the web tab's leader/lock state changes mid-session.                                                                                   |
+| `welcome`                   | CLI → client | `{ listenerId, user: { email } }`                                         | Acceptance. `listenerId` is the CLI's persistent UUID — the web app pins it to detect "different CLI" on the next connect. Email is display-only.                                                                        |
+| `rejected`                  | CLI → client | (empty body)                                                              | Trust denied. Always followed by close code `4001`.                                                                                                                                                                      |
+| `cmd:exec`                  | client → CLI | `{ id, command, account?, symbol? }`                                      | Execute `command` as if typed at the REPL prompt. Optional `account` / `symbol` scope the run.                                                                                                                           |
+| `cmd:output`                | CLI → client | `{ id, kind, text }` — `kind ∈ print \| success \| warn \| error \| info` | Streamed output. Same `PrintKind` values as the REPL renders (see [Output](../reference/output.md#output-kinds)). Webhook fires also stream on the `hook-output` topic.                                                  |
+| `cmd:done`                  | CLI → client | `{ id, success, error? }`                                                 | Run finished. Stray late `cmd:output` frames from `;` / `&` chains may still arrive after this — match by `id`.                                                                                                          |
+| `mutate:account`            | client → CLI | `{ id, op: 'upsert' \| 'delete', account?, name?, updatedAt? }`           | LWW merge of an account from the web side into the CLI's `accounts` list.                                                                                                                                                |
+| `mutate:ack`                | CLI → client | `{ id, data? }`                                                           | Mutation succeeded.                                                                                                                                                                                                      |
+| `mutate:err`                | CLI → client | `{ id, error }`                                                           | Mutation failed.                                                                                                                                                                                                         |
+| `state:accounts`            | CLI → topic  | `{ accounts: [...] }`                                                     | Full snapshot. Pushed on subscribe + after each write (debounced).                                                                                                                                                       |
+| `state:tasks`               | CLI → topic  | `{ tasks: [...] }`                                                        | Snapshot of `tasks.json`.                                                                                                                                                                                                |
+| `state:cross-trade`         | CLI → topic  | `{ running, pid?, startedAt?, configCount, configs: [...] }`              | Engine running-state snapshot fed by `~/.disrupt/cross-trade-running.json` (daemon heartbeat) + the `cross-trade.json` registry. Stale heartbeats (>15s) report `running:false`. See [Cross-trade](./cross-trade.md). |
+| `mutate:cross-trade-config` | client → CLI | `{ id, op: 'upsert' \| 'delete', config?, configId?, updatedAt? }`        | LWW merge of a `StoredCrossTradeConfig` row from the web side. Same shape as `mutate:account` — incoming wins on strict `updatedAt` >.                                                                                   |
 
 ---
 
@@ -167,7 +169,9 @@ its `process.platform`. The web mounts its loopback worker if
 1. It already has a `trustedListenerId` for this device (from a prior
    successful pairing).
 2. The current web platform (`darwin`/`win32`/`linux`) has a fresh
-   checkin (< 14 days) in `users_app_settings.settings.cli.checkins`.
+   check-in (< 14 days) for your account. The web reads it on page load
+   and again whenever the tab regains focus, so a CLI started after the
+   page loaded is found the next time you switch back to the tab.
 
 Mobile browsers and the iPad desktop-mode UA are hard-skipped — they
 can't reach loopback anyway.
@@ -176,6 +180,12 @@ can't reach loopback anyway.
 load, the gate flips on and the pairing flow runs as documented in
 [Pairing](./pairing.md). After that the trustedListenerId fast-path
 takes over and the worker stays live across reloads.
+
+If the check-in fails, the CLI says so at the prompt with the reason,
+for example `listener: not logged in` or `listener: could not tell
+Disrupt this CLI is running (HTTP 503)`. Until it succeeds, a browser
+or desktop app that has not paired before will not offer to connect;
+see [Troubleshooting](./troubleshooting.md#the-web-app-never-offers-to-connect-to-the-cli).
 
 For the end-to-end web ↔ standalone setup, see [Pairing](./pairing.md). For
 the current webhook status and local hook primitives, see

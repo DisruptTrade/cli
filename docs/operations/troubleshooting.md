@@ -84,11 +84,13 @@ Commands that do not need the venue — `alias`, `simulation`, `fatfinger`,
 
 ## "HyroTrader production REST URL is not configured"
 
-This is not an API-key rejection. It means the standalone CLI does not
-know which HyroTrader production host to call yet.
+This is not an API-key rejection. Current CLI builds default to
+`https://sim-disrupt.hyro.site`, so you should normally see this only on an
+older build or when a custom environment clears the configured Hyro endpoints.
 
-Set the HyroTrader production REST origin in the same shell that launches
-the CLI, then reconnect:
+Update the CLI first. If HyroTrader or Disrupt gave you a different
+challenge REST origin, set it in the same shell that launches the CLI, then
+reconnect:
 
 ```bash
 export NEXT_PUBLIC_HYROTRADER_PROD_REST_URL="https://<hyro-production-origin>"
@@ -218,6 +220,33 @@ when a newer version exists.
 
 After `update`, restart the CLI. The banner only suppresses for the
 current process.
+
+---
+
+## The web app never offers to connect to the CLI
+
+Account sync between the CLI and the web app (or the desktop app) starts
+with a **Connect to CLI?** prompt in the browser. A browser that has not
+paired before only shows it once the CLI has checked in for your account
+on that operating system. Check, in order:
+
+1. **The CLI is signed in** with the same account as the web app. At the
+   `disrupt` prompt, a `listener: not logged in` warning means it is
+   not: run `login`, then restart the CLI.
+2. **No check-in warning at startup.** `listener: could not tell
+Disrupt this CLI is running (…)` means the check-in failed, with
+   the reason in brackets. Restart the CLI to retry. `rejected this
+   CLI's login (HTTP 401)` means the saved login has expired: run
+   `login` again, then restart the CLI.
+3. **The CLI was started before you switch back to the tab.** The web
+   app looks again whenever the tab regains focus, or reload it.
+4. **Same computer.** The web app reaches the CLI on `127.0.0.1`, so the
+   browser and the CLI must run on one machine. Running the web app and
+   the desktop app at the same time is fine; each pairs on its own.
+
+If sync still cannot start, add the key directly with
+`disrupt account add` (see [Getting started](../getting-started.md)).
+The full flow is in [Listener](./listener.md#web-auto-connect-gate).
 
 ---
 

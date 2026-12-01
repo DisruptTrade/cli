@@ -8,6 +8,10 @@ language.
 
 ## Chain operators
 
+A chain belongs to the login that started it. Switching users during a sleep,
+wait, retry, script or `;` barrier cancels its remaining steps, even if you switch
+back before the wait finishes. Already submitted orders still need reconciliation.
+
 ```text
 buy $100 ; cancel  ; close
 buy $100 & cancel
@@ -28,6 +32,14 @@ together, then waits for both before `c`. `repeat` joins its iterations
 with `;`, so iterations are sequential by default. For condition-based
 waits use [`wait`](#wait); to act on a specific order use
 [capture syntax](./aliases-and-vars.md#capture-syntax).
+
+**A failed step stops the chain.** Once a step has failed, no later step
+runs: `lev 50; buy $500 stop 75700 tp 76100` never buys if the leverage
+change was refused. The CLI prints `Chain stopped after a failed step. Not
+run: …`, and a one-shot run (`disrupt exec "…"`) exits with code 1,
+or `"ok": false` with `--json`. A failure inside an `&` group is seen at the
+next `;`, so steps already launched alongside it still run. To keep going
+past failures, put [`set ec`](#chain-modifiers) first.
 
 ---
 
@@ -272,6 +284,10 @@ retry N <body>
 
 Re-runs `<body>` up to N times after a failure. First attempt is "try 0",
 so `retry 3` means up to 4 total attempts.
+
+If an exchange reports an unknown write outcome or a batch reports accepted
+orders before a failure, the CLI stops retrying that command. Reconcile the
+account before placing a replacement; a timeout does not prove an order failed.
 
 | Bound       | Behavior                                                       |
 | ----------- | -------------------------------------------------------------- |
