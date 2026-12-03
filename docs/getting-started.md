@@ -28,7 +28,8 @@ More options, including direct downloads: [Install](./install.md).
 disrupt login
 ```
 
-Your browser opens; sign in with your Disrupt account and the CLI prints
+Your browser opens; sign in with your Disrupt account, then click
+**Sign in the CLI** on that page. The CLI prints
 `Successfully logged in as <email>`. Sign-in covers identity, update checks and
 proxy routing. Your API secret stays on this machine and requests are signed
 here; an account set to use Disrupt's proxy (below) sends the signed request,
