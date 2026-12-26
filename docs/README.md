@@ -15,7 +15,6 @@
 - [Trailing stop](./recipes/trailing-stop.md)
 - [Fan out across symbols](./recipes/fan-out-symbols.md)
 - [Listener — drive the standalone CLI from the web terminal](./recipes/listener-from-web.md)
-- [Webhook from TradingView](./recipes/webhook-from-tradingview.md)
 
 ## Reference
 
@@ -31,7 +30,7 @@
 ## Operations
 
 - [Listener](./operations/listener.md)
-- [Hooks & webhooks](./operations/hooks-and-webhooks.md)
+- [Local hooks](./operations/hooks-and-webhooks.md)
 - [Trusted clients](./operations/trusted-clients.md)
 - [Pairing web and standalone](./operations/pairing.md)
 - [Recording](./operations/recording.md)

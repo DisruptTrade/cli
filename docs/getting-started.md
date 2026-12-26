@@ -35,6 +35,10 @@ proxy routing. Your API secret stays on this machine and requests are signed
 here; an account set to use Disrupt's proxy (below) sends the signed request,
 including its API key header, through that proxy.
 
+On a machine that cannot open a browser (a headless server), the CLI prints the
+sign-in link instead. Open it in a browser that can reach port 9876 on that
+machine, for example after `ssh -L 9876:localhost:9876 <host>`.
+
 ```bash
 disrupt whoami
 ```
