@@ -38,6 +38,9 @@ disrupt cross-trade status
 a banner once the engine is live, logs a 30s status line, and shuts down
 cleanly on `SIGINT` or `SIGTERM`.
 
+Copied trades are not limited by [enforced risk mode](../reference/safety.md#enforced-risk-mode).
+With the mode on, `run` prints one line saying so when it starts.
+
 ## Commands
 
 | Command                    | What it does                                                                                                                          |
